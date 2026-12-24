@@ -1,4 +1,4 @@
-const C='usora-v18';
+const C='usora-v20';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{const r=e.request;

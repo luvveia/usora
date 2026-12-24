@@ -157,7 +157,7 @@ req.onsuccess=()=>{db=req.result;const s=db.transaction('s').objectStore('s'),a=
 req.onerror=()=>alert('Saving is not available in this browser.');
 function save(){const t=db.transaction('s','readwrite'),s=t.objectStore('s');s.put(items,'items');s.put(x,'extra');t.onerror=()=>alert('Could not save. Storage may be full.');render()}
 const close=()=>sheet.style.display='none';
-function open(html){sheet.innerHTML=html+'<div class="row"><button id="x">Close</button></div>';sheet.style.display='block';sheet.scrollTop=0;$('#x').onclick=close}
+function openSheet(html){sheet.innerHTML=html+'<div class="row"><button id="x">Close</button></div>';sheet.style.display='block';sheet.scrollTop=0;$('#x').onclick=close}
 const days=d=>Math.round((new Date(d+'T00:00')-new Date().setHours(0,0,0,0))/864e5);
 function nextOccasion(o){const now=new Date();let d=new Date(o.date+'T00:00:00');if(o.annual){d.setFullYear(now.getFullYear());d.setHours(0,0,0,0);if(d<new Date(now.getFullYear(),now.getMonth(),now.getDate()))d.setFullYear(now.getFullYear()+1)}return Math.ceil((d-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5)}
 function occasionDate(o){const n=nextOccasion(o);return n===0?'Today':n===1?'Tomorrow':`In ${n} days`}
@@ -234,7 +234,7 @@ function render(){
 
 function edit(p){
   const isNew=!items.includes(p);let photos=[...p.photos],again=p.again,at=p.at;
-  open(`<h2>${isNew?'New memory':'Our memory'}</h2><input id="name" placeholder="Name of the place"><input id="date" type="date"><select id="cat" aria-label="Category"><option value="">No category</option><option>Food</option><option>Travel</option><option>Celebration</option><option>Everyday</option></select>
+  openSheet(`<h2>${isNew?'New memory':'Our memory'}</h2><input id="name" placeholder="Name of the place"><input id="date" type="date"><select id="cat" aria-label="Category"><option value="">No category</option><option>Food</option><option>Travel</option><option>Celebration</option><option>Everyday</option></select>
   <div class="photos" id="ph"></div><label class="btn">📷 Add photos<input id="file" type="file" accept="image/*" multiple hidden></label>
   <textarea id="hers" rows="3" placeholder="Your side of the story"></textarea><textarea id="his" rows="3" aria-label="Your partner’s side" placeholder="Your partner’s side"></textarea>
   <input id="cost" type="number" min="0" placeholder="How much for both? (₱)"><input id="order" placeholder="What to order or do"><input id="rating" type="number" min="1" max="5" placeholder="Rating 1 to 5"><button id="share">💌 Share this spot</button><div class="row"><button id="again"></button><button id="loc"></button></div>
@@ -540,7 +540,7 @@ save=()=>{const t=today(),a=x.ans?.[t]||{},old=snap.ans;
   for(const w of ['her','him']){const k=w==='him'?'his':'her';if(a[k]&&!old.includes(k))note('answered the daily question',w)}
   keepSave()};
 function checkIn(){
-  open(`<h2>How was it?</h2><input id="cp" placeholder="Where are you?"><select id="cf" aria-label="Feeling">${['Happy','In love','Grateful','Tired','Stressed','Miss you'].map(f=>`<option>${f}</option>`).join('')}</select><textarea id="ce" rows="3" placeholder="What was the experience like?"></textarea><textarea id="cu" rows="3" placeholder="Something you haven't told your partner yet (sealed until opened)"></textarea><button class="main" id="cs">Post to our timeline</button>`);
+  openSheet(`<h2>How was it?</h2><input id="cp" placeholder="Where are you?"><select id="cf" aria-label="Feeling">${['Happy','In love','Grateful','Tired','Stressed','Miss you'].map(f=>`<option>${f}</option>`).join('')}</select><textarea id="ce" rows="3" placeholder="What was the experience like?"></textarea><textarea id="cu" rows="3" placeholder="Something you haven't told your partner yet (sealed until opened)"></textarea><button class="main" id="cs">Post to our timeline</button>`);
   $('#cs').onclick=()=>{const place=$('#cp').value.trim(),text=$('#ce').value.trim(),secret=$('#cu').value.trim();
     (x.log||=[]).push({t:Date.now(),w:who(),text:'felt '+$('#cf').value.toLowerCase()+(place?' at '+place:''),body:text,secret});close();save()};
 }
@@ -641,16 +641,16 @@ const baseEdit=edit;edit=p=>{baseEdit(p);recorder($('#hers'),p.voice,v=>{p.voice
 async function thinking(){const text='Thinking of you';
   try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);alert('Copied. Paste it in your chat.')}(x.log||=[]).push({t:Date.now(),w:'her',text:'sent a “thinking of you”'});save()}catch{}}
 function calendar(){x.cal||=[];const list=x.cal.slice().sort((a,b)=>a.date.localeCompare(b.date));
-  open(`<h2>Our calendar</h2><input id="kn" placeholder="What’s happening?"><input id="kd" type="date" value="${today()}" aria-label="Date"><select id="kt" aria-label="Type"><option>Date</option><option>Exam</option><option>Work</option><option>Visit</option></select><button class="main" id="ka">Add to calendar</button>${list.map(e=>`<div class="card"><b>${esc(e.name)}</b><p>${esc(e.type)}, ${esc(e.date)}${e.date<today()?' (past)':''}</p><button data-k="${x.cal.indexOf(e)}">Remove</button></div>`).join('')||'<p>Nothing scheduled yet.</p>'}`);
+  openSheet(`<h2>Our calendar</h2><input id="kn" placeholder="What’s happening?"><input id="kd" type="date" value="${today()}" aria-label="Date"><select id="kt" aria-label="Type"><option>Date</option><option>Exam</option><option>Work</option><option>Visit</option></select><button class="main" id="ka">Add to calendar</button>${list.map(e=>`<div class="card"><b>${esc(e.name)}</b><p>${esc(e.type)}, ${esc(e.date)}${e.date<today()?' (past)':''}</p><button data-k="${x.cal.indexOf(e)}">Remove</button></div>`).join('')||'<p>Nothing scheduled yet.</p>'}`);
   $('#ka').onclick=()=>{const name=$('#kn').value.trim(),date=$('#kd').value;if(!name||!date)return alert('Add a name and a date.');x.cal.push({name,date,type:$('#kt').value});save();calendar()};
   sheet.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(await sure('Remove this plan?')){x.cal.splice(b.dataset.k,1);save();calendar()}})}
 const streak=()=>{const d=new Date();let n=0;const has=()=>x.ans?.[d.toLocaleDateString('en-CA')]?.her;if(!has())d.setDate(d.getDate()-1);while(has()){n++;d.setDate(d.getDate()-1)}return n};
-const history=()=>open('<h2>Past answers</h2>'+(Object.keys(x.ans||{}).sort().reverse().map(d=>`<div class="card"><b>${Q[Math.floor(Date.parse(d)/864e5)%Q.length]}</b><p>${esc(d)}</p>${x.ans[d].her?`<p>You: ${esc(x.ans[d].her)}</p>`:''}${x.ans[d].his?`<p>Partner: ${esc(x.ans[d].his)}</p>`:''}</div>`).join('')||'<p>No answers yet.</p>'));
+const pastAnswers=()=>openSheet('<h2>Past answers</h2>'+(Object.keys(x.ans||{}).sort().reverse().map(d=>`<div class="card"><b>${Q[Math.floor(Date.parse(d)/864e5)%Q.length]}</b><p>${esc(d)}</p>${x.ans[d].her?`<p>You: ${esc(x.ans[d].her)}</p>`:''}${x.ans[d].his?`<p>Partner: ${esc(x.ans[d].his)}</p>`:''}</div>`).join('')||'<p>No answers yet.</p>'));
 function recap(m=today().slice(0,7)){const l=items.filter(p=>(p.date||'').startsWith(m));
-  open(`<h2>Monthly recap</h2><input id="rm" type="month" value="${m}" aria-label="Month"><p>${l.length} memories, ₱${l.reduce((s,p)=>s+(+p.cost||0),0).toLocaleString()} spent</p><p>Places: ${l.map(p=>esc(p.name)).filter(Boolean).join(', ')||'none yet'}</p><div class="ig">${l.flatMap(p=>p.photos).map(u=>`<img class="thumb" alt="" src="${esc(u)}">`).join('')}</div>`);
+  openSheet(`<h2>Monthly recap</h2><input id="rm" type="month" value="${m}" aria-label="Month"><p>${l.length} memories, ₱${l.reduce((s,p)=>s+(+p.cost||0),0).toLocaleString()} spent</p><p>Places: ${l.map(p=>esc(p.name)).filter(Boolean).join(', ')||'none yet'}</p><div class="ig">${l.flatMap(p=>p.photos).map(u=>`<img class="thumb" alt="" src="${esc(u)}">`).join('')}</div>`);
   $('#rm').onchange=e=>recap(e.target.value)}
 document.body.insertAdjacentHTML('beforeend','<button id="plus" aria-label="Add">+</button>');
-$('#plus').onclick=()=>{open('<h2>Add</h2><button class="main" id="pm">Memory</button><div class="row"><button id="pc">Check-in</button><button id="pl">Letter</button></div>');
+$('#plus').onclick=()=>{openSheet('<h2>Add</h2><button class="main" id="pm">Memory</button><div class="row"><button id="pc">Check-in</button><button id="pl">Letter</button></div>');
   $('#pm').onclick=()=>edit({photos:[],date:today()});$('#pc').onclick=checkIn;$('#pl').onclick=()=>{close();tab='us';render();$('#when').scrollIntoView();$('#when').focus()}};
 document.addEventListener('click',e=>{const i=e.target.closest('.pics img,.post img,.photos img,.thumb,[data-full]');if(!i)return;const o=make('div','over','<img alt="Full screen photo">');o.firstChild.src=i.dataset.full||i.src;o.onclick=()=>o.remove();document.body.append(o)});
 const beforeFeatures=render;
@@ -668,7 +668,7 @@ render=()=>{beforeFeatures();$('#plus').hidden=tab==='map';
   <div class="quick"><button id="th">Thinking of you</button><button id="ca2">Calendar</button><button id="hi">${streak()} day streak, history</button><button id="rc">Monthly recap</button></div>
   ${(x.cal||[]).filter(e=>e.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,2).map(e=>`<p class="line">${esc(e.type)}: ${esc(e.name)}, ${esc(e.date)}</p>`).join('')}`);
   top.querySelector('.quick').after(more);picker($('#dp'),u=>{x.daily[t]={...d,her:u};save()});
-  $('#th').onclick=thinking;$('#ca2').onclick=calendar;$('#hi').onclick=history;$('#rc').onclick=()=>recap();
+  $('#th').onclick=thinking;$('#ca2').onclick=calendar;$('#hi').onclick=pastAnswers;$('#rc').onclick=()=>recap();
   page.querySelectorAll('article.post [data-c]').forEach(f=>{const p=items[f.dataset.c],y=()=>{const s=scrollY;save();scrollTo(0,s)};
     const re=make('div','re',['❤️','😂','🥺','🔥'].map(r=>`<button data-v="${r}" aria-pressed="${p.react===r}">${{'❤️':'Love','😂':'Haha','🥺':'Aww','🔥':'Wow'}[r]}</button>`).join(''));
     [...re.children].forEach(b=>b.onclick=()=>{const r=b.dataset.v;p.react=p.react===r?'':r;y()});
@@ -694,8 +694,8 @@ render=()=>{beforeTidy();
   const th=top.querySelector('#th'),box=th.closest('.quick').parentNode;
   box.querySelectorAll('.line').forEach(el=>el.remove());
   const row=make('div','row','');const more=make('button','','More');row.append(th,more);box.querySelector('.quick').replaceWith(row);
-  more.onclick=()=>{open(`<h2>More</h2>${[['Calendar','m1'],['Date idea','m2'],['Past answers ('+streak()+' day streak)','m3'],['Monthly recap','m4']].map(([l,id])=>`<div class="row"><button id="${id}">${l}</button></div>`).join('')}`);
-    $('#m1').onclick=calendar;$('#m2').onclick=()=>{close();suggest()};$('#m3').onclick=history;$('#m4').onclick=()=>recap()};
+  more.onclick=()=>{openSheet(`<h2>More</h2>${[['Calendar','m1'],['Date idea','m2'],['Past answers ('+streak()+' day streak)','m3'],['Monthly recap','m4']].map(([l,id])=>`<div class="row"><button id="${id}">${l}</button></div>`).join('')}`);
+    $('#m1').onclick=calendar;$('#m2').onclick=()=>{close();suggest()};$('#m3').onclick=pastAnswers;$('#m4').onclick=()=>recap()};
 };
 render();
 // our places: a simple map inside Memories
@@ -736,7 +736,7 @@ let mmView='wall',mmFav=false,mmQ='',mmTimer;
 const nice=(d,o={month:'short',day:'numeric'})=>d?new Date(d+'T00:00').toLocaleDateString('en',o):'';
 const pol=(p,style='')=>`<button class="pol" data-m="${items.indexOf(p)}" style="${style}"><i ${p.photos[0]?`style="background-image:url(${esc(p.photos[0])})"`:''}>${p.photos[0]?'':'♡'}</i><span>${p.like?'♥ ':''}${esc(p.name)||'A moment'}</span></button>`;
 function look(p){
-  open(`${p.photos.length?`<div class="pics">${p.photos.map(u=>`<img alt="${esc(p.name)}" src="${esc(u)}">`).join('')}</div>`:''}<h2>${esc(p.name)||'A moment'}</h2><p>${nice(p.date,{dateStyle:'long'})}</p>
+  openSheet(`${p.photos.length?`<div class="pics">${p.photos.map(u=>`<img alt="${esc(p.name)}" src="${esc(u)}">`).join('')}</div>`:''}<h2>${esc(p.name)||'A moment'}</h2><p>${nice(p.date,{dateStyle:'long'})}</p>
   ${p.hers?`<p class="story"><b>You</b><br>${esc(p.hers)}</p>`:''}${p.his?`<p class="story"><b>Partner</b><br>${esc(p.his)}</p>`:''}${p.voice?`<audio controls src="${esc(p.voice)}"></audio>`:''}
   <div class="row"><button id="lv">${p.like?'♥ Loved':'♡ Love'}</button><button id="ed" class="main">Edit</button></div>`);
   $('#lv').onclick=()=>{p.like=!p.like;save();look(p)};$('#ed').onclick=()=>edit(p);
@@ -774,7 +774,7 @@ function worldMap(list){
     m.addLayer({id:'red',type:'line',source:'red',paint:{'line-color':getComputedStyle(document.documentElement).getPropertyValue('--coral').trim(),'line-width':2.5,'line-dasharray':[2,1.5]}})});
   const drop=(at,cls,label,photo,tap)=>{const el=make('button','mpin '+cls,photo?'':cls==='want'?'♡':'♥');el.setAttribute('aria-label',label);el.title=label;if(photo)el.style.backgroundImage=`url(${photo})`;el.onclick=e=>{e.stopPropagation();tap()};new maplibregl.Marker({element:el}).setLngLat(at).addTo(m)};
   been.forEach(p=>drop(p.at,'been',p.name||'A moment',p.photos[0],()=>look(p)));
-  dreams.forEach((d,i)=>drop(d.at,'want','Dream: '+d.name,null,()=>{open(`<h2>${esc(d.name)}</h2><p>On your someday list.</p><button class="main" id="dw">We went here</button>`);$('#dw').onclick=()=>went(i)}));
+  dreams.forEach((d,i)=>drop(d.at,'want','Dream: '+d.name,null,()=>{openSheet(`<h2>${esc(d.name)}</h2><p>On your someday list.</p><button class="main" id="dw">We went here</button>`);$('#dw').onclick=()=>went(i)}));
   const fit=()=>{const all=[...been,...dreams];if(!all.length)return m.flyTo({center:[121,14],zoom:1});const b=new maplibregl.LngLatBounds();all.forEach(p=>b.extend(p.at));m.fitBounds(b,{padding:50,maxZoom:11})};
   if(!wmAt)fit();$('#wall-').onclick=()=>{m.flyTo({zoom:1})};
   page.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{m.flyTo({center:dreams[b.dataset.go].at,zoom:6});$('#wm').scrollIntoView({block:'center'})});
@@ -908,7 +908,7 @@ render=()=>{beforeStreak();if(tab!=='home')return;
     return `<li class="${has(k)?'on':''}${i?'':' now'}"><i>${has(k)?'✓':''}</i>${d.toLocaleDateString('en',{weekday:'narrow'})}</li>`}).join('');
   const el=make('div','streak',`<div class="sh"><svg class="flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2c1 5 7 6.500 7 13a8 8 0 01-16 0c0-3 1.500-5 3-6 0 2 1 3 2 3C8 8 10 4 13 2z"/></svg><div><b>${n}</b> day streak<p>${done?'Done for today. See you tomorrow!':n?'Answer today’s question to keep it going':'Answer today’s question to start one'}</p></div></div><ul>${week}</ul><button type="button">${done?'See past answers':'Answer today’s question'}</button>`);
   days.after(el);
-  el.querySelector('button').onclick=()=>{const q=$('#dq');if(done||!q)return history();q.scrollIntoView({block:'center'});q.focus({preventScroll:true})};
+  el.querySelector('button').onclick=()=>{const q=$('#dq');if(done||!q)return pastAnswers();q.scrollIntoView({block:'center'});q.focus({preventScroll:true})};
 };
 document.head.insertAdjacentHTML('beforeend',`<style>
 .streak{margin-top:12px;padding:18px;border-radius:24px;background:linear-gradient(135deg,#ffe2a8,#ffc2a1);color:#4a2318;box-shadow:0 18px 30px -20px #c2561f}
@@ -988,7 +988,7 @@ render=()=>{beforePet();petSync();const p=x.pet;if(tab!=='home'||!p)return;
   const el=make('div','card pet',`<b class="pn">${esc(p.name)} ${mood}</b><div class="bar"><i style="width:${p.full}%"></i></div><div class="foods">${have.map(k=>`<button data-f="${k}">${FOOD[k][0]} ×${p.food[k]}</button>`).join('')||'<p>No food left. Answer the question or add a memory.</p>'}</div><button class="rn">Rename</button>`);
   el.querySelector('.bar').before(stage);after.after(el);loadPet();
   el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const k=b.dataset.f;if(p.full>=100)return alert(p.name+' is full. Save it for later.');p.food[k]--;p.full=Math.min(100,p.full+FOOD[k][1]);hop=1;const y=scrollY;save();scrollTo(0,y)});
-  el.querySelector('.rn').onclick=()=>{open(`<h2>Name your cat</h2><input id="pname" maxlength="16" value="${esc(p.name)}"><button class="main" id="psave">Save name</button>`);$('#psave').onclick=()=>{p.name=$('#pname').value.trim()||p.name;close();save()}};
+  el.querySelector('.rn').onclick=()=>{openSheet(`<h2>Name your cat</h2><input id="pname" maxlength="16" value="${esc(p.name)}"><button class="main" id="psave">Save name</button>`);$('#psave').onclick=()=>{p.name=$('#pname').value.trim()||p.name;close();save()}};
 };
 document.head.insertAdjacentHTML('beforeend',`<style>
 .pet{text-align:center;background:linear-gradient(180deg,#dff1ff,#fff6e8 62%,#d9efc4)!important;color:#3a2230}
@@ -1447,7 +1447,7 @@ const current=()=>{const all=x.missions||{},keys=Object.keys(all).sort(),k=keys.
   return [day(),missionAt(keys.filter(d=>both(all[d])).length)]};
 const keep=(who,img)=>{const [k,e]=current();e[who]=img;if(both(e)&&!e.done)e.done=day();(x.missions||={})[k]=e;save()};
 const album=()=>{const days=Object.keys(x.missions||{}).sort().reverse();
-  open('<h2>Our mission album</h2>'+(days.map(d=>`<div class="card"><b>${esc(x.missions[d].m)}</b><p>${esc(d)}</p><div class="albumrow">${['Him','Her'].map(w=>x.missions[d][w]?`<figure><img class="thumb" alt="${w}" src="${esc(x.missions[d][w])}"><figcaption>${w}</figcaption></figure>`:`<figure><span>No photo</span><figcaption>${w}</figcaption></figure>`).join('')}</div></div>`).join('')||'<p>No photos yet. Finish today’s mission to start your album.</p>'))};
+  openSheet('<h2>Our mission album</h2>'+(days.map(d=>`<div class="card"><b>${esc(x.missions[d].m)}</b><p>${esc(d)}</p><div class="albumrow">${['Him','Her'].map(w=>x.missions[d][w]?`<figure><img class="thumb" alt="${w}" src="${esc(x.missions[d][w])}"><figcaption>${w}</figcaption></figure>`:`<figure><span>No photo</span><figcaption>${w}</figcaption></figure>`).join('')}</div></div>`).join('')||'<p>No photos yet. Finish today’s mission to start your album.</p>'))};
 const streak=()=>{const set=new Set(Object.entries(x.missions||{}).filter(([,e])=>both(e)).map(([k,e])=>e.done||k));let n=set.has(day())?0:1,c=0;while(set.has(day(n))){c++;n++}return c};
 const prevM=render;
 render=()=>{prevM();if(tab!=='home'||page.querySelector('.miss'))return;
@@ -2161,7 +2161,7 @@ html body .cal .foot button:not(#_){border-radius:30px!important;padding:8px 16p
 {
 const make=(tag,cls,text,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(tag==='button')e.type='button';parent?.append(e);return e};
 const nice=v=>v?new Date(v+'T00:00').toLocaleDateString('en-PH',{month:'long',day:'numeric',year:'numeric'}):'Pick a date';
-function calendar(input,field){
+function pickDate(input,field){
   let d=input.value?new Date(input.value+'T00:00'):new Date();
   const wrap=make('div','calwrap','',input.closest('dialog')||document.body),box=make('div','cal','',wrap);
   const set=v=>{input.value=v;field.textContent=nice(v);wrap.remove();['input','change'].forEach(t=>input.dispatchEvent(new Event(t,{bubbles:true})))};
@@ -2177,7 +2177,7 @@ function calendar(input,field){
 }
 const dress=()=>{
   document.querySelectorAll('input[type=date]:not([data-cal])').forEach(input=>{input.dataset.cal=1;input.style.display='none';
-    const f=make('button','dfield',nice(input.value));f.onclick=e=>{e.preventDefault();calendar(input,f)};input.after(f)});
+    const f=make('button','dfield',nice(input.value));f.onclick=e=>{e.preventDefault();pickDate(input,f)};input.after(f)});
   // long dropdowns get pills too (short ones already have them)
   document.querySelectorAll('select:not([data-pills])').forEach(sel=>{if(sel.options.length<2)return;sel.dataset.pills=1;sel.style.display='none';
     const row=make('div','pills'),mark=()=>[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===sel.selectedIndex));
