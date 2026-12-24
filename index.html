@@ -462,12 +462,12 @@ function letters(){
 }
 function settings(){
   const t=x.theme||{};
-  page.insertAdjacentHTML('beforeend',`<h2>Our dates</h2><label>Together since<input type="date" id="since" value="${esc(x.since)}"></label><label>Phone comes back<input type="date" id="back" value="${esc(x.back)}"></label>
+  page.insertAdjacentHTML('beforeend',`<h2>Our dates</h2><label>Together since<input type="date" id="since" value="${esc(x.since)}"></label>
   <h2>Appearance</h2><select id="mode" aria-label="Theme">${opts(['light','dark'],'Light (default)')}</select><select id="acc" aria-label="Accent color"><option value="#2c6e72">Sea and sand</option><option value="#6d5a8c">Lavender dusk</option><option value="#56704a">Meadow</option></select>
   <h2>Backup</h2><p>Your Google account saves this online. A backup file is an extra copy.</p><div class="row"><button id="out">Save backup</button><label class="btn">Open backup<input id="in" type="file" accept=".json" hidden></label></div>`);
   $('#mode').value=t.mode||'';$('#acc').value={sea:'#2c6e72',dusk:'#6d5a8c',meadow:'#56704a'}[document.documentElement.dataset.pal];
   $('#mode').onchange=$('#acc').onchange=()=>{x.theme={mode:$('#mode').value,accent:$('#acc').value};save()};
-  for(const k of ['since','back'])$('#'+k).onchange=e=>{x[k]=e.target.value;save()};
+  for(const k of ['since'])$('#'+k).onchange=e=>{x[k]=e.target.value;save()};
   $('#out').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items,x})]));a.download='usora-backup.json';a.click()};
   $('#in').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),list=Array.isArray(d)?d:d.items;if(!Array.isArray(list))throw 0;if(await sure('Replace what is on this device with the backup?')){items=list;x=d.x||x;save()}}catch{alert('That is not a Usora backup.')}};
 }
@@ -509,7 +509,7 @@ $('#datebtn').onclick=suggest;
 // social home feed
 const feedHome=()=>{
   const me=x.me||{},who=me.names||'Us two',posts=items.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  const together=x.since?-days(x.since):null,left=x.back?days(x.back):null;
+  const together=x.since?-days(x.since):null,left=null;
   page.innerHTML=`<h1>Usora</h1><p>${together!=null?together+' days together':'Add your anniversary in Profile'}${left>0?`, ${left} day${left>1?'s':''} until ${pr('sub')} ${pr('gets')} ${pr('pos')} phone back`:left===0?', '+pr('sub')+' '+pr('gets')+' '+pr('pos')+' phone back today':''}</p>
   <div class="stories"><button id="snew"><i>＋</i>New</button>${posts.filter(p=>p.photos[0]).slice(0,10).map(p=>`<button data-s="${items.indexOf(p)}"><i style="background-image:url(${esc(p.photos[0])})"></i>${esc((p.name||'Memory').slice(0,10))}</button>`).join('')}</div>
   <div class="card"><button class="main" id="compose">Share a moment</button><div class="row"><button id="idea">Suggest a date</button><button id="wl">Our wishlist</button></div></div>
@@ -597,7 +597,7 @@ render=()=>{beforeHome();if(tab!=='home')return;
   const ev=[...(x.events||[]).map(e=>({name:e.name,n:until(e.date)})),...(x.occasions||[]).map(o=>({name:o.title,n:nextOccasion(o)})).filter(o=>o.n>=0)].sort((a,b)=>a.n-b.n)[0];
   const tiles=[x.since&&['Monthsary',inDays(monthly(x.since)),'us'],x.since&&['Anniversary',inDays(until(x.since)),'us'],
     ev?[ev.name,inDays(ev.n),'us']:['Birthday or special day','Add','us'],
-    x.back&&days(x.back)>=0?['Phone comes back',inDays(days(x.back)),'me']:['Memories saved',items.length,'mem']].filter(Boolean);
+    ['Memories saved',items.length,'mem']].filter(Boolean);
   const idea=x.wish.find(w=>!w.done),old=items.filter(p=>p.date&&p.date<t&&p.date.slice(5)===t.slice(5));
   const top=document.createElement('div');top.className='top';
   top.innerHTML=`<p>Good ${h<12?'morning':h<18?'afternoon':'evening'}${name?', '+esc(name):''}</p><h1>Usora</h1>
@@ -1286,8 +1286,8 @@ render=()=>{prevQ();const card=tab==='home'&&page.querySelector('.home-question'
   const all=read(),first=all[d+'#0']||{},k=first.mine&&first.theirs?1:0,key=d+'#'+k,me=all[key]||{},done=me.mine&&me.theirs,q=question(n+k);
   const shown=(t,m)=>`<h3>${esc(t)}</h3><p><b>You:</b> ${esc(m.mine[0])}</p><p><b>Your love:</b> ${esc(m.theirs[0])}</p>`;
   card.innerHTML=`<div class="eyebrow">QUESTION ${k+1} OF 2 TODAY</div>`+(k?shown(question(n),first)+'<hr>':'')
-  +(done?shown(q,me)+'<p>That’s both for today. See you tomorrow 💞</p>':`<h3>${esc(q)}</h3>`+(me.mine?'<p>Your answer is locked. Send your code, then paste theirs.</p>':'<textarea id="qa0" rows="2" placeholder="Your answer"></textarea><button id="qsave">Lock my answer</button>'))
-  +(me.mine||k?'<button id="qsend">Send my answer code</button>':'')+(me.mine&&!done?'<textarea id="qcode" rows="2" placeholder="Paste their code here"></textarea><button id="qopen">Reveal</button>':'');
+  +(done?shown(q,me)+'<p>That’s both for today. See you tomorrow 💞</p>':`<h3>${esc(q)}</h3>`+(me.mine?'<p>Your answer is locked. Theirs appears once they answer.</p>':'<textarea id="qa0" rows="2" placeholder="Your answer"></textarea><button id="qsave">Lock my answer</button>'))
+  ;
   const on=(id,fn)=>{const b=card.querySelector(id);if(b)b.onclick=fn};
   on('#qsave',()=>{const a=[card.querySelector('#qa0').value.trim()];if(!a[0])return alert('Write your answer first.');all[key]={...me,mine:a};write(all);render()});
   on('#qsend',async()=>{const code='USORA:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(me.mine?{d:key,a:me.mine}:{d:d+'#0',a:first.mine}))));
@@ -1796,7 +1796,7 @@ function apply(key,json){
   if(col==='x')x[id]=val;else if(i>=0){for(const k in items[i])delete items[i][k];Object.assign(items[i],val)}else items.push(val);
   seen[key]=hash(json);
 }
-const refresh=()=>{persist();if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))render()};
+const refresh=()=>{persist();if(!document.activeElement?.matches('textarea,input:not([type]),input[type=text]'))render()};
 
 // ---- Google account: sign in once, and the space follows you to any device ----
 function gate(msg,retry){
@@ -1874,16 +1874,29 @@ const L={};let lv;
 const mine=k=>L['live_'+k+'_'+uid]||{};
 const theirs=k=>Object.entries(L).find(([id])=>id.startsWith('live_'+k+'_')&&!id.endsWith(uid))?.[1]||{};
 const send=(k,v)=>{const id='live_'+k+'_'+uid;L[id]=v;if(live)fs.setDoc(ref('x/'+id),{v:JSON.stringify(v),by:uid}).catch(e=>say('Sync problem: '+e.message))};
-const beat=away=>{if(live)send('p',{...mine('p'),seen:Date.now(),away:!!away})};
+const beat=away=>{if(live)send('p',{name:(user.displayName||'').split(' ')[0],seen:Date.now(),away:!!away})};
 const online=()=>{const p=theirs('p');return !p.away&&Date.now()-(p.seen||0)<90000};
-function take(id,d){if(!id.startsWith('live_'))return false;try{L[id]=JSON.parse(d.v)}catch{}show2();return true}
+function answers(){
+  let a={};try{a=JSON.parse(get('usoraqa'))||{}}catch{}
+  const own={};for(const k in a)if(a[k].mine)own[k]=a[k].mine;
+  if(Object.keys(own).length&&JSON.stringify(own)!==JSON.stringify(mine('q')))send('q',own);
+  let changed=false;
+  for(const [k,v] of Object.entries(theirs('q')))if(JSON.stringify(a[k]?.theirs)!==JSON.stringify(v)){a[k]={...a[k],theirs:v};changed=true}
+  if(changed){put('usoraqa',JSON.stringify(a));refresh()}
+}
+function take(id,d){if(!id.startsWith('live_'))return false;try{L[id]=JSON.parse(d.v)}catch{}show2();if(id.startsWith('live_q_'))answers();return true}
 function show2(){
   if(!lv)return;
-  const p=theirs('p'),on=online();
-  lv.btn.textContent=on?'🟢 '+(p.name||'Partner')+' is here':'✏️ Us';
-  lv.who.textContent=!p.seen?'Your partner has not opened this version yet.':(p.name||'Your partner')+(on?' is online now':' was last here '+new Date(p.seen).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
-  lv.bio.textContent=p.bio||'No bio yet.';
+  const p=theirs('p'),name=p.name||'Your partner';
+  const t=members<2?'Your partner has not joined yet':online()?'🟢 '+name+' is online':p.seen?'⚪ '+name+' was here '+new Date(p.seen).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'⚪ '+name+' has not opened the app yet';
+  if(lv.st.textContent!==t)lv.st.textContent=t;
+  const b=members<2?'Copy invite link':'Draw together';
+  if(lv.btn.textContent!==b)lv.btn.textContent=b;
   draw();
+}
+function place(){
+  if(tab!=='home'||lv.card.isConnected&&lv.card.parentNode===page)return;
+  const h=page.querySelector('.home-love');h?h.after(lv.card):page.prepend(lv.card);
 }
 function draw(){
   const g=lv.cv.getContext('2d'),a=mine('d'),b=theirs('d'),wiped=Math.max(a.wiped||0,b.wiped||0);
@@ -1897,13 +1910,16 @@ function draw(){
 const keep=q=>{const d=mine('d');let s=[...d.s||[],q];while(JSON.stringify(s).length>7e5)s.shift();send('d',{...d,s});draw()};
 function together(){
   if(!lv){
-    document.head.insertAdjacentHTML('beforeend','<style>#lvb{position:fixed;z-index:8;left:14px;bottom:96px;width:auto;border-radius:99px;background:#b23a62;color:#fff;box-shadow:0 4px 16px #0004}#lvp{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--bg);color:var(--ink);padding:18px}#lvp[hidden]{display:none}#lvp>div{max-width:440px;margin:auto}#lvp canvas{width:100%;aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:18px;touch-action:none}#lvp input,#lvp textarea{width:100%;margin:4px 0}#lvp input[type=color]{width:56px;height:40px;padding:2px}#lvp p{white-space:pre-wrap;overflow-wrap:anywhere}</style>');
-    document.body.insertAdjacentHTML('beforeend','<button id="lvb" type="button"></button><div id="lvp" role="dialog" aria-modal="true" aria-label="Us, live" hidden><div><button type="button" data-a="close">Close</button><h2></h2><p></p><canvas width="600" height="600" aria-label="Shared drawing board"></canvas><input data-a="word" maxlength="40" placeholder="Write a word, then tap the board"><div class="row"><input type="color" value="#b23a62" aria-label="Pen color"><button type="button" data-a="undo">Undo mine</button><button type="button" data-a="wipe">Clear board</button></div><h3>Your profile</h3><input data-a="name" maxlength="30" placeholder="Your name"><textarea data-a="bio" rows="3" maxlength="300" placeholder="Your bio, shown to your partner"></textarea><button type="button" data-a="save">Save bio</button></div></div>');
+    document.head.insertAdjacentHTML('beforeend','<style>#lvc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:14px 0;padding:14px 16px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px}#lvc button,#lvp button{width:auto;margin:0;padding:10px 16px;border:0;border-radius:99px;background:var(--coral);color:var(--bg)}#lvp{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--bg);color:var(--ink);padding:16px;display:grid}#lvp[hidden]{display:none}#lvp>div{width:100%;max-width:min(440px,70vh);margin:auto;display:grid;gap:12px}#lvp header{display:flex;justify-content:space-between;align-items:center}#lvp h2{margin:0}#lvp canvas{width:100%;aspect-ratio:1;background:#fff;border:2px solid var(--coral);border-radius:18px;touch-action:none}#lvp input{width:100%;margin:0}#lvp input[type=color]{width:48px;height:40px;padding:2px}#lvp .tools{display:flex;gap:8px;align-items:center;justify-content:space-between}</style>');
+    document.body.insertAdjacentHTML('beforeend','<div id="lvp" role="dialog" aria-modal="true" aria-label="Draw together" hidden><div><header><h2>Draw together</h2><button type="button" data-a="close">Close</button></header><canvas width="600" height="600" aria-label="Shared drawing board"></canvas><input data-a="word" maxlength="40" placeholder="Type a word, then tap the board"><div class="tools"><input type="color" value="#b23a62" aria-label="Pen color"><button type="button" data-a="undo">Undo mine</button><button type="button" data-a="wipe">Clear board</button></div></div></div>');
+    const card=document.createElement('section');card.id='lvc';card.innerHTML='<strong></strong><button type="button"></button>';
     const q=c=>document.querySelector('#lvp '+c),panel=document.getElementById('lvp');
-    lv={btn:document.getElementById('lvb'),panel,who:q('h2'),bio:q('p'),cv:q('canvas'),word:q('[data-a=word]'),col:q('[type=color]'),name:q('[data-a=name]'),me:q('[data-a=bio]')};
-    lv.btn.onclick=()=>{lv.name.value=mine('p').name||'';lv.me.value=mine('p').bio||'';panel.hidden=false;show2()};
+    lv={card,st:card.firstChild,btn:card.lastChild,panel,cv:q('canvas'),word:q('[data-a=word]'),col:q('[type=color]')};
+    lv.btn.onclick=async()=>{if(members>1){panel.hidden=false;return draw()}
+      const link=location.origin+location.pathname+'?join='+code;
+      try{await navigator.clipboard.writeText(link);alert('Invite link copied. Send it to your partner.')}catch{prompt('Send this link to your partner:',link)}};
+    new MutationObserver(place).observe(page,{childList:true});
     q('[data-a=close]').onclick=()=>panel.hidden=true;
-    q('[data-a=save]').onclick=e=>{send('p',{...mine('p'),name:lv.name.value.trim(),bio:lv.me.value.trim(),seen:Date.now(),away:false});e.target.textContent='Saved';setTimeout(()=>e.target.textContent='Save bio',1500)};
     q('[data-a=undo]').onclick=()=>{const d=mine('d');send('d',{...d,s:(d.s||[]).slice(0,-1)});draw()};
     q('[data-a=wipe]').onclick=()=>{if(confirm('Clear the board for both of you?')){send('d',{s:[],wiped:Math.max(Date.now(),theirs('d').wiped||0)});draw()}};
     const at=e=>{const r=lv.cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)*600/r.width),Math.round((e.clientY-r.top)*600/r.height)]};
@@ -1915,9 +1931,9 @@ function together(){
     document.addEventListener('visibilitychange',()=>beat(document.hidden));
     addEventListener('pagehide',()=>beat(true));
   }
-  lv.btn.hidden=false;beat(document.hidden);show2();
-  const timer=setInterval(()=>{if(!document.hidden)beat();show2()},30000);
-  stops.push(()=>{clearInterval(timer);for(const k in L)delete L[k];lv.btn.hidden=lv.panel.hidden=true});
+  lv.card.hidden=false;place();beat(document.hidden);show2();
+  let n=0;const timer=setInterval(()=>{if(!document.hidden){if(++n%3===0)beat();answers();push()}show2()},10000);
+  stops.push(()=>{clearInterval(timer);for(const k in L)delete L[k];lv.card.hidden=lv.panel.hidden=true});
 }
 
 async function listen(){
@@ -1925,7 +1941,7 @@ async function listen(){
   // take what is already shared first, then upload what only this phone has
   for(const col of ['items','x'])(await fs.getDocs(fs.collection(store,'couples',code,col))).forEach(d=>take(d.id,d.data())||apply(col+'/'+d.id,d.data().v));
   live=true;together();refresh();await push();
-  stops.push(fs.onSnapshot(fs.doc(store,'couples',code),d=>{const n=d.data()?.members.length||1;if(n!==members){members=n;paint()}}));
+  stops.push(fs.onSnapshot(fs.doc(store,'couples',code),d=>{const n=d.data()?.members.length||1;if(n!==members){members=n;paint();show2()}}));
   for(const col of ['items','x'])stops.push(fs.onSnapshot(fs.collection(store,'couples',code,col),snap=>{
     let changed=false;
     snap.docChanges().forEach(c=>{const d=c.doc.data(),key=col+'/'+c.doc.id;
