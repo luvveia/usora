@@ -1868,15 +1868,68 @@ async function start(){
     else gate('Connect to the internet to sign in the first time.',true);
   }
 }
+// ---- Together: who is here, each person's bio, a shared drawing board ----
+// Stored as x/live_* so the existing security rules apply; never copied into the app's own data.
+const L={};let lv;
+const mine=k=>L['live_'+k+'_'+uid]||{};
+const theirs=k=>Object.entries(L).find(([id])=>id.startsWith('live_'+k+'_')&&!id.endsWith(uid))?.[1]||{};
+const send=(k,v)=>{const id='live_'+k+'_'+uid;L[id]=v;if(live)fs.setDoc(ref('x/'+id),{v:JSON.stringify(v),by:uid}).catch(e=>say('Sync problem: '+e.message))};
+const beat=away=>{if(live)send('p',{...mine('p'),seen:Date.now(),away:!!away})};
+const online=()=>{const p=theirs('p');return !p.away&&Date.now()-(p.seen||0)<90000};
+function take(id,d){if(!id.startsWith('live_'))return false;try{L[id]=JSON.parse(d.v)}catch{}show2();return true}
+function show2(){
+  if(!lv)return;
+  const p=theirs('p'),on=online();
+  lv.btn.textContent=on?'🟢 '+(p.name||'Partner')+' is here':'✏️ Us';
+  lv.who.textContent=!p.seen?'Your partner has not opened this version yet.':(p.name||'Your partner')+(on?' is online now':' was last here '+new Date(p.seen).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
+  lv.bio.textContent=p.bio||'No bio yet.';
+  draw();
+}
+function draw(){
+  const g=lv.cv.getContext('2d'),a=mine('d'),b=theirs('d'),wiped=Math.max(a.wiped||0,b.wiped||0);
+  g.clearRect(0,0,600,600);g.lineCap=g.lineJoin='round';g.lineWidth=5;g.font='600 34px cursive';g.textAlign='center';
+  [...a.s||[],...b.s||[],...(lv.now?[lv.now]:[])].filter(q=>q.t>wiped).sort((m,n)=>m.t-n.t).forEach(q=>{
+    g.strokeStyle=g.fillStyle=q.c;
+    if(q.w)return g.fillText(q.w,q.p[0],q.p[1],580);
+    g.beginPath();q.p.forEach((v,i)=>i%2||g[i?'lineTo':'moveTo'](v,q.p[i+1]));
+    if(q.p.length<3)g.lineTo(q.p[0]+.1,q.p[1]);g.stroke()});
+}
+const keep=q=>{const d=mine('d');let s=[...d.s||[],q];while(JSON.stringify(s).length>7e5)s.shift();send('d',{...d,s});draw()};
+function together(){
+  if(!lv){
+    document.head.insertAdjacentHTML('beforeend','<style>#lvb{position:fixed;z-index:8;left:14px;bottom:96px;width:auto;border-radius:99px;background:#b23a62;color:#fff;box-shadow:0 4px 16px #0004}#lvp{position:fixed;inset:0;z-index:100;overflow:auto;background:var(--bg);color:var(--ink);padding:18px}#lvp[hidden]{display:none}#lvp>div{max-width:440px;margin:auto}#lvp canvas{width:100%;aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:18px;touch-action:none}#lvp input,#lvp textarea{width:100%;margin:4px 0}#lvp input[type=color]{width:56px;height:40px;padding:2px}#lvp p{white-space:pre-wrap;overflow-wrap:anywhere}</style>');
+    document.body.insertAdjacentHTML('beforeend','<button id="lvb" type="button"></button><div id="lvp" role="dialog" aria-modal="true" aria-label="Us, live" hidden><div><button type="button" data-a="close">Close</button><h2></h2><p></p><canvas width="600" height="600" aria-label="Shared drawing board"></canvas><input data-a="word" maxlength="40" placeholder="Write a word, then tap the board"><div class="row"><input type="color" value="#b23a62" aria-label="Pen color"><button type="button" data-a="undo">Undo mine</button><button type="button" data-a="wipe">Clear board</button></div><h3>Your profile</h3><input data-a="name" maxlength="30" placeholder="Your name"><textarea data-a="bio" rows="3" maxlength="300" placeholder="Your bio, shown to your partner"></textarea><button type="button" data-a="save">Save bio</button></div></div>');
+    const q=c=>document.querySelector('#lvp '+c),panel=document.getElementById('lvp');
+    lv={btn:document.getElementById('lvb'),panel,who:q('h2'),bio:q('p'),cv:q('canvas'),word:q('[data-a=word]'),col:q('[type=color]'),name:q('[data-a=name]'),me:q('[data-a=bio]')};
+    lv.btn.onclick=()=>{lv.name.value=mine('p').name||'';lv.me.value=mine('p').bio||'';panel.hidden=false;show2()};
+    q('[data-a=close]').onclick=()=>panel.hidden=true;
+    q('[data-a=save]').onclick=e=>{send('p',{...mine('p'),name:lv.name.value.trim(),bio:lv.me.value.trim(),seen:Date.now(),away:false});e.target.textContent='Saved';setTimeout(()=>e.target.textContent='Save bio',1500)};
+    q('[data-a=undo]').onclick=()=>{const d=mine('d');send('d',{...d,s:(d.s||[]).slice(0,-1)});draw()};
+    q('[data-a=wipe]').onclick=()=>{if(confirm('Clear the board for both of you?')){send('d',{s:[],wiped:Math.max(Date.now(),theirs('d').wiped||0)});draw()}};
+    const at=e=>{const r=lv.cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)*600/r.width),Math.round((e.clientY-r.top)*600/r.height)]};
+    lv.cv.onpointerdown=e=>{const w=lv.word.value.trim(),n={t:Date.now(),c:lv.col.value,p:at(e)};
+      if(w){keep({...n,w});lv.word.value='';return}
+      lv.cv.setPointerCapture(e.pointerId);lv.now=n;draw()};
+    lv.cv.onpointermove=e=>{if(lv.now){lv.now.p.push(...at(e));draw()}};
+    lv.cv.onpointerup=lv.cv.onpointercancel=()=>{const n=lv.now;lv.now=null;if(n)keep(n)};
+    document.addEventListener('visibilitychange',()=>beat(document.hidden));
+    addEventListener('pagehide',()=>beat(true));
+  }
+  lv.btn.hidden=false;beat(document.hidden);show2();
+  const timer=setInterval(()=>{if(!document.hidden)beat();show2()},30000);
+  stops.push(()=>{clearInterval(timer);for(const k in L)delete L[k];lv.btn.hidden=lv.panel.hidden=true});
+}
+
 async function listen(){
   while(!window.petReady)await new Promise(r=>setTimeout(r,100));
   // take what is already shared first, then upload what only this phone has
-  for(const col of ['items','x'])(await fs.getDocs(fs.collection(store,'couples',code,col))).forEach(d=>apply(col+'/'+d.id,d.data().v));
-  live=true;refresh();await push();
+  for(const col of ['items','x'])(await fs.getDocs(fs.collection(store,'couples',code,col))).forEach(d=>take(d.id,d.data())||apply(col+'/'+d.id,d.data().v));
+  live=true;together();refresh();await push();
   stops.push(fs.onSnapshot(fs.doc(store,'couples',code),d=>{const n=d.data()?.members.length||1;if(n!==members){members=n;paint()}}));
   for(const col of ['items','x'])stops.push(fs.onSnapshot(fs.collection(store,'couples',code,col),snap=>{
     let changed=false;
     snap.docChanges().forEach(c=>{const d=c.doc.data(),key=col+'/'+c.doc.id;
+      if(take(c.doc.id,d))return;
       if(c.type==='removed'){if(x.syncSeen?.[key]){apply(key,null);changed=true}}
       else if(d.by!==uid){apply(key,d.v);changed=true}});
     if(changed)refresh();
